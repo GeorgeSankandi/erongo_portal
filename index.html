@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>JavaScript Dodge Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    canvas {
+      background: #222;
+      border: 3px solid #555;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="480" height="640"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const keys = {};
+
+    const player = {
+      x: canvas.width / 2 - 20,
+      y: canvas.height - 70,
+      width: 40,
+      height: 40,
+      speed: 300
+    };
+
+    let enemies = [];
+    let score = 0;
+    let gameOver = false;
+    let lastTime = 0;
+    let spawnTimer = 0;
+
+    document.addEventListener("keydown", function(event) {
+      keys[event.key] = true;
+
+      if (gameOver && event.key === " ") {
+        restartGame();
+      }
+    });
+
+    document.addEventListener("keyup", function(event) {
+      keys[event.key] = false;
+    });
+
+    function restartGame() {
+      player.x = canvas.width / 2 - player.width / 2;
+      enemies = [];
+      score = 0;
+      gameOver = false;
+      spawnTimer = 0;
+      lastTime = performance.now();
+    }
+
+    function spawnEnemy() {
+      const size = 30 + Math.random() * 30;
+
+      enemies.push({
+        x: Math.random() * (canvas.width - size),
+        y: -size,
+        width: size,
+        height: size,
+        speed: 150 + Math.random() * 120
+      });
+    }
+
+    function isColliding(a, b) {
+      return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+      );
+    }
+
+    function update(deltaTime) {
+      if (gameOver) return;
+
+      // Player movement
+      if (keys["ArrowLeft"] || keys["a"]) {
+        player.x -= player.speed * deltaTime;
+      }
+
+      if (keys["ArrowRight"] || keys["d"]) {
+        player.x += player.speed * deltaTime;
+      }
+
+      // Keep player inside canvas
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) {
+        player.x = canvas.width - player.width;
+      }
+
+      // Spawn enemies
+      spawnTimer -= deltaTime;
+
+      if (spawnTimer <= 0) {
+        spawnEnemy();
+        spawnTimer = 0.7;
+      }
+
+      // Move enemies
+      for (let enemy of enemies) {
+        enemy.y += enemy.speed * deltaTime;
+
+        if (isColliding(player, enemy)) {
+          gameOver = true;
+        }
+      }
+
+      // Remove enemies that are off screen
+      enemies = enemies.filter(enemy => enemy.y < canvas.height);
+
+      // Increase score
+      score += deltaTime * 10;
+    }
+
+    function draw() {
+      // Clear screen
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw player
+      ctx.fillStyle = "dodgerblue";
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // Draw enemies
+      ctx.fillStyle = "crimson";
+      for (let enemy of enemies) {
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+      }
+
+      // Draw score
+      ctx.fillStyle = "white";
+      ctx.font = "24px Arial";
+      ctx.fillText("Score: " + Math.floor(score), 20, 35);
+
+      // Draw instructions
+      ctx.font = "16px Arial";
+      ctx.fillText("Move with Arrow Keys or A/D", 20, canvas.height - 20);
+
+      if (gameOver) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "white";
+        ctx.font = "40px Arial";
+        ctx.fillText("Game Over", 135, 280);
+
+        ctx.font = "22px Arial";
+        ctx.fillText("Final Score: " + Math.floor(score), 160, 325);
+        ctx.fillText("Press SPACE to restart", 125, 365);
+      }
+    }
+
+    function gameLoop(currentTime) {
+      const deltaTime = (currentTime - lastTime) / 1000;
+      lastTime = currentTime;
+
+      update(deltaTime);
+      draw();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    restartGame();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>

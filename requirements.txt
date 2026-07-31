@@ -1,0 +1,5 @@
+Flask
+pymysql
+Werkzeug
+pytest
+pytest-mock
